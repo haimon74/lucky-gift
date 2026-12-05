@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { buildGiftEmailHtml, sendGiftEmail } from '@/lib/email';
 
+const { createTransport, sendMail } = vi.hoisted(() => ({ createTransport: vi.fn(), sendMail: vi.fn() }));
+vi.mock('nodemailer', () => ({ default: { createTransport } }));
+
 // Mock settings-cache so it doesn't hit the DB
 vi.mock('@/lib/settings-cache', () => ({
   getSettingValue: vi.fn((key: string) => {
@@ -50,8 +53,16 @@ describe('sendGiftEmail', () => {
     revealUrl: 'https://luck-gift.haimazar.us/reveal/1?t=abc',
   };
 
+  beforeEach(() => {
+    vi.stubEnv('BREVO_SMTP_USER', '');
+    vi.stubEnv('BREVO_SMTP_KEY', '');
+    createTransport.mockReset().mockReturnValue({ sendMail });
+    sendMail.mockReset();
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -89,5 +100,40 @@ describe('sendGiftEmail', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Network down')));
     const result = await sendGiftEmail(emailParams);
     expect(result).toBe(false);
+  });
+
+  it('sends through Brevo over authenticated TLS when SMTP and API are configured', async () => {
+    vi.stubEnv('BREVO_SMTP_USER', 'smtp-user@example.test');
+    vi.stubEnv('BREVO_SMTP_KEY', 'test-smtp-key');
+    vi.stubEnv('BREVO_API_KEY', 'test-api-key');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    sendMail.mockResolvedValueOnce({ accepted: [emailParams.recipientEmail] });
+
+    expect(await sendGiftEmail(emailParams)).toBe(true);
+    expect(createTransport).toHaveBeenCalledWith(expect.objectContaining({
+      host: 'smtp-relay.brevo.com', port: 465, secure: true,
+      auth: { user: 'smtp-user@example.test', pass: 'test-smtp-key' },
+    }));
+    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
+      from: { name: 'Lucky Gift', address: 'noreply@luck-gift.haimazar.us' },
+      to: { name: 'Bob', address: emailParams.recipientEmail },
+      replyTo: { name: 'Alice', address: emailParams.senderEmail },
+      html: expect.stringContaining(emailParams.revealUrl),
+    }));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed SMTP attempt without sending again through the API', async () => {
+    vi.stubEnv('BREVO_SMTP_USER', 'smtp-user@example.test');
+    vi.stubEnv('BREVO_SMTP_KEY', 'test-smtp-key');
+    vi.stubEnv('BREVO_API_KEY', 'test-api-key');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    sendMail.mockRejectedValueOnce(new Error('SMTP connection closed'));
+
+    expect(await sendGiftEmail(emailParams)).toBe(false);
+    expect(sendMail).toHaveBeenCalledOnce();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
