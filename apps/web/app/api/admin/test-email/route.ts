@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (!isSameOriginAdminRequest(request)) {
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
-  if (!hasAdminSession(request)) {
+  if (!(await hasAdminSession(request))) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -25,8 +25,8 @@ export async function POST(request: Request) {
     });
   }
 
-  const fromAddress = getSettingValue('email_from_address') ?? 'noreply@luck-gift.haimazar.us';
-  const fromName = getSettingValue('email_from_name') ?? 'Lucky Gift';
+  const fromAddress = (await getSettingValue('email_from_address')) ?? 'noreply@luck-gift.haimazar.us';
+  const fromName = (await getSettingValue('email_from_name')) ?? 'Lucky Gift';
 
   // Always send to the configured from-address — never relay to arbitrary addresses
   const toAddress = fromAddress;

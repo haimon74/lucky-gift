@@ -98,10 +98,17 @@ pnpm --filter @lucky-gift/db run seed:reset
 
 ## Vercel Deployment (Alternative)
 
-1. Connect GitHub repo to Vercel
-2. Set `apps/web` as root directory
-3. Add all environment variables in Vercel dashboard
-4. **Note:** SQLite doesn't work on Vercel serverless — use Turso (LibSQL) or switch to Postgres for Vercel deployment
+1. Connect the GitHub repository to Vercel and set the project root to `apps/web`.
+2. Connect separate Turso databases to Preview and Production. Configure `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as server-only environment variables in the corresponding environment.
+3. Apply the schema, then seed reference tables and default settings using the commands below with the credentials for that specific environment. Seeding preserves existing records and settings. Import any existing gift data into the intended database before switching production traffic.
+4. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` for admin sign-in. Set `BREVO_API_KEY` and configure a verified sender for email delivery. Configure Stripe only if enabling payments.
+
+```bash
+pnpm --filter @lucky-gift/db run migrate
+pnpm --filter @lucky-gift/db run seed
+```
+
+On Vercel, the app uses the production or preview deployment hostname for generated links. Set `NEXT_PUBLIC_BASE_URL` to override that hostname with a configured custom domain. `DATABASE_URL` selects a local SQLite file for desktop or VPS deployments.
 
 ---
 

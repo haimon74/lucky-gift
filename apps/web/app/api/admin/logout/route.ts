@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const token = getAdminSessionToken(request);
   if (token) {
     try {
-      deleteSession(hashAdminSessionToken(token));
+      await deleteSession(hashAdminSessionToken(token));
     } catch (error) {
       console.error('Failed to revoke session:', error);
       return Response.json({ error: 'Unable to log out' }, { status: 500 });

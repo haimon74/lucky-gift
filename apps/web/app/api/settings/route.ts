@@ -3,12 +3,12 @@ import { settingsUpdateSchema } from '@lucky-gift/shared';
 import { hasAdminSession, isSameOriginAdminRequest } from '@/lib/admin-session';
 
 export async function GET(request: Request) {
-  if (!hasAdminSession(request)) {
+  if (!(await hasAdminSession(request))) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
-    const settings = getAllSettings();
+    const settings = await getAllSettings();
     return Response.json({ settings }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('Failed to get settings:', err);
@@ -20,7 +20,7 @@ export async function PUT(request: Request) {
   if (!isSameOriginAdminRequest(request)) {
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
-  if (!hasAdminSession(request)) {
+  if (!(await hasAdminSession(request))) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -37,7 +37,7 @@ export async function PUT(request: Request) {
   }
 
   try {
-    updateSettings(parsed.data.settings);
+    await updateSettings(parsed.data.settings);
     return Response.json({ updated: parsed.data.settings.length });
   } catch (err) {
     console.error('Failed to update settings:', err);

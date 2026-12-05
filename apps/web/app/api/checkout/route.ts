@@ -1,7 +1,7 @@
 import { isPaymentsEnabled, getSettingValue } from '@/lib/settings-cache';
 import { getStripeClient } from '@/lib/stripe';
 
-const BASE_URL = process.env['NEXT_PUBLIC_BASE_URL'] ?? 'https://luck-gift.haimazar.us';
+import { getPublicOrigin } from '@/lib/public-origin';
 
 interface CheckoutBody {
   giftId?: string;
@@ -12,7 +12,7 @@ interface CheckoutBody {
 }
 
 export async function POST(request: Request) {
-  if (!isPaymentsEnabled()) {
+  if (!(await isPaymentsEnabled())) {
     return Response.json({ error: 'Payments not enabled' }, { status: 403 });
   }
 
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Stripe not configured' }, { status: 503 });
   }
 
-  const priceStr = getSettingValue('gift_price_cents') ?? '1000';
+  const priceStr = (await getSettingValue('gift_price_cents')) ?? '1000';
   const unitAmount = parseInt(priceStr, 10) || 1000;
 
   try {
@@ -54,8 +54,8 @@ export async function POST(request: Request) {
           quantity: 1,
         },
       ],
-      success_url: `${BASE_URL}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${BASE_URL}/?payment=cancelled`,
+      success_url: `${getPublicOrigin()}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${getPublicOrigin()}/?payment=cancelled`,
       metadata: {
         giftId: giftId ?? '',
         gameId,

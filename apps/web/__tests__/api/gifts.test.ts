@@ -87,7 +87,7 @@ describe('POST /api/gifts', () => {
 
   it('returns 402 when payments are enabled', async () => {
     const { isPaymentsEnabled } = await import('@/lib/settings-cache');
-    vi.mocked(isPaymentsEnabled).mockReturnValueOnce(true);
+    vi.mocked(isPaymentsEnabled).mockResolvedValueOnce(true);
     const res = await POST(makeRequest(VALID_PAYLOAD));
     expect(res.status).toBe(402);
   });

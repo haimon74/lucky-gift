@@ -1,6 +1,5 @@
-import { db, sqlite } from './client';
+import { openDatabase } from './client';
 import { lotteryGames, messageTemplates, settings } from './schema';
-import { sql } from 'drizzle-orm';
 
 const GAMES = [
   {
@@ -257,31 +256,35 @@ const SETTINGS = [
 ];
 
 async function seed() {
-  const now = Date.now();
+  const { db, client } = await openDatabase();
+  try {
+    const now = Date.now();
 
-  for (const game of GAMES) {
-    await db
-      .insert(lotteryGames)
-      .values(game)
-      .onConflictDoNothing();
+    for (const game of GAMES) {
+      await db
+        .insert(lotteryGames)
+        .values(game)
+        .onConflictDoNothing();
+    }
+
+    for (const template of [...TEMPLATES, ...HOLIDAY_TEMPLATES]) {
+      await db
+        .insert(messageTemplates)
+        .values(template)
+        .onConflictDoNothing();
+    }
+
+    for (const setting of SETTINGS) {
+      await db
+        .insert(settings)
+        .values({ ...setting, updatedAt: now })
+        .onConflictDoNothing();
+    }
+
+    console.log('Seed data inserted successfully');
+  } finally {
+    client.close();
   }
-
-  for (const template of [...TEMPLATES, ...HOLIDAY_TEMPLATES]) {
-    await db
-      .insert(messageTemplates)
-      .values(template)
-      .onConflictDoNothing();
-  }
-
-  for (const setting of SETTINGS) {
-    await db
-      .insert(settings)
-      .values({ ...setting, updatedAt: now })
-      .onConflictDoNothing();
-  }
-
-  console.log('Seed data inserted successfully');
-  sqlite.close();
 }
 
 seed().catch((err) => {

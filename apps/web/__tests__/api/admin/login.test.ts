@@ -38,9 +38,9 @@ describe('admin login and logout', () => {
     vi.stubEnv('ADMIN_USERNAME', username);
     vi.stubEnv('ADMIN_PASSWORD_HASH', passwordHash);
     vi.stubEnv('BREVO_API_KEY', '');
-    vi.mocked(createSession).mockImplementation((id) => { sessions.set(id, { expiresAt: Date.now() + 1000 }); });
-    vi.mocked(getSession).mockImplementation((id) => sessions.get(id) ?? null);
-    vi.mocked(deleteSession).mockImplementation((id) => { sessions.delete(id); });
+    vi.mocked(createSession).mockImplementation(async (id) => { sessions.set(id, { expiresAt: Date.now() + 1000 }); });
+    vi.mocked(getSession).mockImplementation(async (id) => sessions.get(id) ?? null);
+    vi.mocked(deleteSession).mockImplementation(async (id) => { sessions.delete(id); });
   });
 
   afterEach(() => vi.unstubAllEnvs());

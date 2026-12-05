@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 
   const token = randomUUID();
   try {
-    createSession(hashAdminSessionToken(token));
+    await createSession(hashAdminSessionToken(token));
   } catch (error) {
     console.error('Failed to create session:', error);
     return Response.json({ error: 'Internal server error' }, { status: 500 });

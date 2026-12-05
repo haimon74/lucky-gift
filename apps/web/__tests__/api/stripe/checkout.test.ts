@@ -39,7 +39,7 @@ describe('POST /api/checkout', () => {
 
   it('returns 403 when payments are not enabled', async () => {
     const { isPaymentsEnabled } = await import('@/lib/settings-cache');
-    vi.mocked(isPaymentsEnabled).mockReturnValueOnce(false);
+    vi.mocked(isPaymentsEnabled).mockResolvedValueOnce(false);
 
     const res = await POST(makeRequest(VALID_BODY));
     expect(res.status).toBe(403);
@@ -49,7 +49,7 @@ describe('POST /api/checkout', () => {
 
   it('returns 200 with checkoutUrl when payments enabled and Stripe session created', async () => {
     const { isPaymentsEnabled } = await import('@/lib/settings-cache');
-    vi.mocked(isPaymentsEnabled).mockReturnValueOnce(true);
+    vi.mocked(isPaymentsEnabled).mockResolvedValueOnce(true);
 
     const res = await POST(makeRequest(VALID_BODY));
     expect(res.status).toBe(200);
@@ -59,7 +59,7 @@ describe('POST /api/checkout', () => {
 
   it('returns 400 when required fields are missing', async () => {
     const { isPaymentsEnabled } = await import('@/lib/settings-cache');
-    vi.mocked(isPaymentsEnabled).mockReturnValueOnce(true);
+    vi.mocked(isPaymentsEnabled).mockResolvedValueOnce(true);
 
     const res = await POST(makeRequest({ gameId: 'PWR' }));
     expect(res.status).toBe(400);
@@ -69,7 +69,7 @@ describe('POST /api/checkout', () => {
 
   it('returns 400 for invalid JSON body', async () => {
     const { isPaymentsEnabled } = await import('@/lib/settings-cache');
-    vi.mocked(isPaymentsEnabled).mockReturnValueOnce(true);
+    vi.mocked(isPaymentsEnabled).mockResolvedValueOnce(true);
 
     const req = new Request('http://localhost/api/checkout', {
       method: 'POST',
@@ -84,8 +84,8 @@ describe('POST /api/checkout', () => {
 
   it('uses gift_price_cents setting when available', async () => {
     const { isPaymentsEnabled, getSettingValue } = await import('@/lib/settings-cache');
-    vi.mocked(isPaymentsEnabled).mockReturnValueOnce(true);
-    vi.mocked(getSettingValue).mockReturnValueOnce('2500'); // $25.00
+    vi.mocked(isPaymentsEnabled).mockResolvedValueOnce(true);
+    vi.mocked(getSettingValue).mockResolvedValueOnce('2500'); // $25.00
 
     const { getStripeClient } = await import('@/lib/stripe');
     const mockCreate = vi.fn().mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_test_price' });
@@ -108,7 +108,7 @@ describe('POST /api/checkout', () => {
 
   it('returns 503 when Stripe is not configured', async () => {
     const { isPaymentsEnabled } = await import('@/lib/settings-cache');
-    vi.mocked(isPaymentsEnabled).mockReturnValueOnce(true);
+    vi.mocked(isPaymentsEnabled).mockResolvedValueOnce(true);
 
     const { getStripeClient } = await import('@/lib/stripe');
     vi.mocked(getStripeClient).mockImplementationOnce(() => {
@@ -121,7 +121,7 @@ describe('POST /api/checkout', () => {
 
   it('returns 500 when Stripe session creation fails', async () => {
     const { isPaymentsEnabled } = await import('@/lib/settings-cache');
-    vi.mocked(isPaymentsEnabled).mockReturnValueOnce(true);
+    vi.mocked(isPaymentsEnabled).mockResolvedValueOnce(true);
 
     const { getStripeClient } = await import('@/lib/stripe');
     vi.mocked(getStripeClient).mockReturnValueOnce({
