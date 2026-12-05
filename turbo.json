@@ -3,6 +3,8 @@
   "ui": "tui",
   "tasks": {
     "build": {
+      "cache": false,
+      "passThroughEnv": ["VERCEL_ENV", "VERCEL_GIT_COMMIT_REF", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN"],
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
