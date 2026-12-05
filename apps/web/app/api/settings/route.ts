@@ -1,30 +1,15 @@
-import { getSession, getAllSettings, updateSettings } from '@lucky-gift/db';
+import { getAllSettings, updateSettings } from '@lucky-gift/db';
 import { settingsUpdateSchema } from '@lucky-gift/shared';
-
-function getToken(request: Request): string | null {
-  const auth = request.headers.get('Authorization');
-  if (auth?.startsWith('Bearer ')) return auth.slice(7);
-  // Also check cookie
-  const cookie = request.headers.get('Cookie') ?? '';
-  const match = cookie.match(/lucky_gift_admin_session=([^;]+)/);
-  return match?.[1] ?? null;
-}
-
-function validateSession(request: Request): boolean {
-  const token = getToken(request);
-  if (!token) return false;
-  const session = getSession(token);
-  return session !== null;
-}
+import { hasAdminSession, isSameOriginAdminRequest } from '@/lib/admin-session';
 
 export async function GET(request: Request) {
-  if (!validateSession(request)) {
+  if (!hasAdminSession(request)) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
     const settings = getAllSettings();
-    return Response.json({ settings });
+    return Response.json({ settings }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('Failed to get settings:', err);
     return Response.json({ error: 'Internal server error' }, { status: 500 });
@@ -32,7 +17,10 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  if (!validateSession(request)) {
+  if (!isSameOriginAdminRequest(request)) {
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  if (!hasAdminSession(request)) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

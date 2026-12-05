@@ -52,6 +52,13 @@ describe('GET /api/settings', () => {
 describe('PUT /api/settings', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('rejects a settings update from another origin', async () => {
+    const { updateSettings } = await import('@lucky-gift/db');
+    const res = await PUT(makeRequest('PUT', { Origin: 'https://elsewhere.invalid' }, { settings: [] }));
+    expect(res.status).toBe(403);
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
   it('returns 401 with invalid token', async () => {
     const { getSession } = await import('@lucky-gift/db');
     vi.mocked(getSession).mockReturnValue(null);

@@ -24,7 +24,7 @@ NEXT_PUBLIC_BASE_URL=https://luck-gift.haimazar.us
 
 # Admin credentials
 ADMIN_USERNAME=admin
-ADMIN_PASSWORD_HASH=$2b$10$...   # bcrypt hash of "Lucky1!"
+ADMIN_PASSWORD_HASH=$2b$10$...   # bcrypt hash of your configured admin password
 
 # Stripe (Phase 2 - leave blank until payments_enabled)
 STRIPE_SECRET_KEY=

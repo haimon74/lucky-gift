@@ -14,15 +14,11 @@ export default function SettingsPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function getToken() {
-    return sessionStorage.getItem('admin_session_token') ?? '';
-  }
-
   useEffect(() => {
-    const token = getToken();
-    fetch('/api/settings', { headers: { Authorization: `Bearer ${token}` } })
+    fetch('/api/settings')
       .then((r) => {
-        if (r.status === 401) { router.push('/settings/login'); return null; }
+        if (r.status === 401) { router.replace('/settings/login'); return null; }
+        if (!r.ok) throw new Error('Failed to load settings');
         return r.json();
       })
       .then((data) => { if (data) setSettings(data.settings ?? []); })
@@ -39,14 +35,13 @@ export default function SettingsPage() {
     setIsSaving(true);
     setError(null);
     try {
-      const token = getToken();
       const entries = Object.entries(pending).map(([key, value]) => ({ key, value }));
       const res = await fetch('/api/settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ settings: entries }),
       });
-      if (res.status === 401) { router.push('/settings/login'); return; }
+      if (res.status === 401) { router.replace('/settings/login'); return; }
       if (!res.ok) { setError('Failed to save settings'); return; }
       setPending({});
       setToast('Settings saved!');
@@ -58,10 +53,15 @@ export default function SettingsPage() {
     }
   }
 
-  function handleLogout() {
-    sessionStorage.removeItem('admin_session_token');
-    document.cookie = 'lucky_gift_admin_session=; Path=/; Max-Age=0';
-    router.push('/settings/login');
+  async function handleLogout() {
+    setError(null);
+    try {
+      const response = await fetch('/api/admin/logout', { method: 'POST' });
+      if (!response.ok) throw new Error('Failed to log out');
+      router.replace('/settings/login');
+    } catch {
+      setError('Failed to log out. Please try again.');
+    }
   }
 
   return (
