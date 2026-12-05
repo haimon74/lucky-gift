@@ -3,17 +3,16 @@
  * Sends a test email to the configured from-address and returns the Brevo API response.
  * Protected — requires a valid admin session token.
  */
-import { getSession } from '@lucky-gift/db';
+import { hasAdminSession, isSameOriginAdminRequest } from '@/lib/admin-session';
 import { getSettingValue } from '@/lib/settings-cache';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 
 export async function POST(request: Request) {
-  // Auth check — valid admin session required
-  const authHeader = request.headers.get('Authorization');
-  const token = authHeader?.replace('Bearer ', '') ?? '';
-  const session = token ? await getSession(token) : null;
-  if (!session) {
+  if (!isSameOriginAdminRequest(request)) {
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  if (!hasAdminSession(request)) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

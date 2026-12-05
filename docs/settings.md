@@ -8,17 +8,16 @@ Protected admin page for managing application configuration.
 
 ## Authentication
 
-- **Credentials:** username `admin`, password `Lucky1!`
+- **Credentials:** Set ADMIN_USERNAME and ADMIN_PASSWORD_HASH. Missing configuration disables login.
 - **Login endpoint:** `POST /api/admin/login`
-- **Session:** UUID v4 token stored in `admin_sessions` table, 24-hour TTL
-- **Client storage:** sessionToken stored in `sessionStorage` (not localStorage — cleared on tab close)
-- **Auth check:** All settings API calls include `Authorization: Bearer {sessionToken}` header
+- **Session:** The server sends a 24-hour `HttpOnly` cookie and stores the token digest in `admin_sessions`.
+- **Auth check:** Settings requests use the session cookie. The API validates the session in the database.
 
 ### Login Flow
 1. Visit `/settings` → redirect to `/settings/login` if no session token
 2. Submit credentials → `POST /api/admin/login`
-3. On success: store token in sessionStorage, redirect to `/settings`
-4. On failure: show "Invalid credentials" error
+3. On success, the browser receives the session cookie and opens `/settings`.
+4. Logout revokes the session in the database and clears the cookie.
 
 ---
 
@@ -59,4 +58,5 @@ To add a new setting:
 - Password is bcrypt-hashed; comparison uses `bcryptjs`
 - Sessions expire after 24 hours
 - Settings API validates session token on every request
-- The `/settings` route uses middleware to check for valid session before rendering
+- Middleware checks for a session cookie before rendering. The API checks the stored digest and expiry.
+- Sessions issued before the digest migration no longer authenticate. Sign in again after deploying the change.

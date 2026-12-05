@@ -111,15 +111,19 @@ Authenticate as admin for the settings page.
 
 **Request Body:**
 ```json
-{ "username": "admin", "password": "Lucky1!" }
+{ "username": "your-admin-username", "password": "your-admin-password" }
 ```
 
 **Response 200:**
 ```json
-{ "sessionToken": "uuid-v4", "expiresAt": 1716086400000 }
+{ "ok": true }
 ```
 
 **Response 401:** `{ "error": "Invalid credentials" }`
+
+**Response 503:** `{ "error": "Admin login is unavailable" }`
+
+A successful login sets the `lucky_gift_admin_session` cookie. Use a cookie jar for subsequent admin requests. `POST /api/admin/logout` revokes the current session and clears the cookie.
 
 ---
 
@@ -127,7 +131,7 @@ Authenticate as admin for the settings page.
 
 Get all settings (admin only).
 
-**Headers:** `Authorization: Bearer {sessionToken}`
+**Authentication:** Send the admin session cookie.
 
 **Response 200:**
 ```json
@@ -145,7 +149,7 @@ Get all settings (admin only).
 
 Update one or more settings (admin only).
 
-**Headers:** `Authorization: Bearer {sessionToken}`
+**Authentication:** Send the admin session cookie. Browser writes must come from the app's origin.
 
 **Request Body:**
 ```json

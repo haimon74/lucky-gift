@@ -20,14 +20,12 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-      const data = await res.json();
       if (!res.ok) {
+        const data = await res.json();
         setError(data.error ?? 'Login failed');
         return;
       }
-      sessionStorage.setItem('admin_session_token', data.sessionToken);
-      document.cookie = `lucky_gift_admin_session=${data.sessionToken}; Path=/; SameSite=Lax; Max-Age=86400`;
-      router.push('/settings');
+      router.replace('/settings');
     } catch {
       setError('Network error. Please try again.');
     } finally {
