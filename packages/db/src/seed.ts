@@ -249,7 +249,7 @@ const TEMPLATES = [
 const SETTINGS = [
   { key: 'payments_enabled', value: 'false', description: 'Enable Stripe payment flow' },
   { key: 'max_recipients', value: '5', description: 'Maximum recipients per gift' },
-  { key: 'email_from_address', value: 'noreply@luck-gift.haimazar.us', description: 'From address for gift emails' },
+  { key: 'email_from_address', value: 'noreply@lucky-gift.haimazar.us', description: 'From address for gift emails' },
   { key: 'email_from_name', value: 'Lucky Gift', description: 'From name for gift emails' },
   { key: 'site_name', value: 'Lucky Gift', description: 'Site display name' },
   { key: 'gift_price_cents', value: '1000', description: 'Price in cents when payments enabled' },

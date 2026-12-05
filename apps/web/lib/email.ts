@@ -1,11 +1,91 @@
 /**
  * Brevo (Sendinblue) email helper.
- * Uses Brevo REST API v3 via fetch — no SDK to avoid CJS/ESM issues.
  * Import only in server-side code (API routes).
  */
 import { getSettingValue } from './settings-cache';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+const BREVO_SMTP_HOST = 'smtp-relay.brevo.com';
+
+interface EmailAddress {
+  name: string;
+  address: string;
+}
+
+interface BrevoEmail {
+  to: EmailAddress;
+  replyTo?: EmailAddress;
+  subject: string;
+  html: string;
+}
+
+export async function sendBrevoEmail(buildEmail: (from: EmailAddress) => BrevoEmail) {
+  const smtpUser = process.env['BREVO_SMTP_USER']?.trim();
+  const smtpKey = process.env['BREVO_SMTP_KEY']?.trim();
+  const apiKey = process.env['BREVO_API_KEY']?.trim();
+
+  if (Boolean(smtpUser) !== Boolean(smtpKey)) {
+    return { ok: false, step: 'config', error: 'Set both BREVO_SMTP_USER and BREVO_SMTP_KEY' };
+  }
+  const config = smtpUser && smtpKey
+    ? { type: 'smtp' as const, user: smtpUser, pass: smtpKey }
+    : apiKey ? { type: 'api' as const, key: apiKey } : null;
+  if (!config) {
+    return { ok: false, step: 'config', error: 'Brevo email credentials are not configured' };
+  }
+
+  const from = {
+    address: (await getSettingValue('email_from_address')) ?? 'noreply@lucky-gift.haimazar.us',
+    name: (await getSettingValue('email_from_name')) ?? 'Lucky Gift',
+  };
+  const email = buildEmail(from);
+  const addresses = { from: from.address, to: email.to.address };
+
+  if (config.type === 'smtp') {
+    try {
+      const { default: nodemailer } = await import('nodemailer');
+      const transport = nodemailer.createTransport({
+        host: BREVO_SMTP_HOST,
+        port: 465,
+        secure: true,
+        auth: { user: config.user, pass: config.pass },
+        tls: { minVersion: 'TLSv1.2' },
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 15_000,
+      });
+      const result = await transport.sendMail({ ...email, from });
+      return { ok: result.accepted.length === 1, step: 'brevo_smtp', ...addresses, messageId: result.messageId };
+    } catch (error) {
+      const failure = error as { code?: string; responseCode?: number } | null;
+      console.error('Brevo SMTP send failed', { code: failure?.code, responseCode: failure?.responseCode });
+      return { ok: false, step: 'brevo_smtp', ...addresses, error: 'Brevo SMTP did not confirm acceptance' };
+    }
+  }
+
+  const apiAddress = ({ name, address }: EmailAddress) => ({ name, email: address });
+  try {
+    const response = await fetch(BREVO_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'api-key': config.key },
+      body: JSON.stringify({
+        sender: apiAddress(from),
+        to: [apiAddress(email.to)],
+        replyTo: email.replyTo && apiAddress(email.replyTo),
+        subject: email.subject,
+        htmlContent: email.html,
+      }),
+    });
+    const responseText = await response.text().catch(() => '');
+    let brevoResponse: unknown = responseText;
+    try { brevoResponse = JSON.parse(responseText); } catch { /* Keep the provider's text. */ }
+    if (!response.ok) console.error(`Brevo API error ${response.status}`);
+    return { ok: response.ok, step: 'brevo_api', ...addresses, httpStatus: response.status, brevoResponse };
+  } catch (error) {
+    console.error('Brevo API request failed');
+    return { ok: false, step: 'network', error: String(error) };
+  }
+}
 
 export interface GiftEmailParams {
   senderName: string;
@@ -66,7 +146,7 @@ export function buildGiftEmailHtml({ senderName, messagePreview, revealUrl }: Gi
           </tr>
           <tr>
             <td align="center" style="padding:0 32px 24px;color:rgba(255,245,224,0.6);font-size:12px;">
-              This lucky gift was sent via Lucky Gift &middot; luck-gift.haimazar.us
+              This lucky gift was sent via Lucky Gift
             </td>
           </tr>
         </table>
@@ -94,47 +174,12 @@ export async function sendGiftEmail({
   message,
   revealUrl,
 }: SendGiftEmailParams): Promise<boolean> {
-  const apiKey = process.env['BREVO_API_KEY'];
-  if (!apiKey) {
-    console.log('Email skipped: BREVO_API_KEY not configured');
-    return false;
-  }
-
-  const fromAddress = (await getSettingValue('email_from_address')) ?? 'noreply@luck-gift.haimazar.us';
-  const fromName = (await getSettingValue('email_from_name')) ?? 'Lucky Gift';
-
-  const htmlContent = buildGiftEmailHtml({
-    senderName,
-    messagePreview: message,
-    revealUrl,
-  });
-
-  const payload = {
-    sender: { name: fromName, email: fromAddress },
-    replyTo: { email: senderEmail, name: senderName },
-    to: [{ name: recipientName, email: recipientEmail }],
+  const result = await sendBrevoEmail(() => ({
+    replyTo: { address: senderEmail, name: senderName },
+    to: { address: recipientEmail, name: recipientName },
     subject: `You've received a Lucky Gift from ${senderName}! 🍀`,
-    htmlContent,
-  };
-
-  try {
-    const res = await fetch(BREVO_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'api-key': apiKey,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      console.error(`Brevo API error ${res.status}: ${body}`);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.error('Brevo fetch error:', err);
-    return false;
-  }
+    html: buildGiftEmailHtml({ senderName, messagePreview: message, revealUrl }),
+  }));
+  if (result.step === 'config') console.log(`Email skipped: ${result.error}`);
+  return result.ok;
 }

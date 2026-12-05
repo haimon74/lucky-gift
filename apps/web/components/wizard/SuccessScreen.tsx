@@ -61,7 +61,7 @@ export function SuccessScreen({ recipients, emailsSent, onReset }: SuccessScreen
           className="text-lg"
           style={{ animation: 'fade-in 0.6s ease-out 0.5s both', color: '#a0a0b0' }}
         >
-          Your gift has been sent to{' '}
+          Your gift was saved for{' '}
           <span style={{ color: '#f5f5f0', fontWeight: 600 }}>
             {recipients.length} lucky recipient{recipients.length !== 1 ? 's' : ''}
           </span>
@@ -89,8 +89,8 @@ export function SuccessScreen({ recipients, emailsSent, onReset }: SuccessScreen
           <span>{emailStatus === 'all' ? '✉️' : emailStatus === 'partial' ? '⚠️' : '❌'}</span>
           <span>
             {emailStatus === 'all' && `Emails sent to all ${recipients.length} recipient${recipients.length !== 1 ? 's' : ''}`}
-            {emailStatus === 'partial' && `Emails sent to ${emailsSent} of ${recipients.length} recipients — check the server logs for errors`}
-            {emailStatus === 'none' && 'Emails could not be sent — check BREVO_API_KEY in .env.local'}
+            {emailStatus === 'partial' && `Emails sent to ${emailsSent} of ${recipients.length} recipients`}
+            {emailStatus === 'none' && 'No emails were sent.'}
           </span>
         </div>
       )}

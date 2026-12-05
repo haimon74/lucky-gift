@@ -101,7 +101,7 @@ pnpm --filter @lucky-gift/db run seed:reset
 1. Connect the GitHub repository to Vercel and set the project root to `apps/web`.
 2. Connect separate Turso databases to Preview and Production. Configure `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as server-only environment variables in the corresponding environment.
 3. Apply the schema, then seed reference tables and default settings using the commands below with the credentials for that specific environment. Seeding preserves existing records and settings. Import any existing gift data into the intended database before switching production traffic.
-4. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` for admin sign-in. Set `BREVO_API_KEY` and configure a verified sender for email delivery. Configure Stripe only if enabling payments.
+4. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` for admin sign-in. For email, configure a verified Brevo sender and set `BREVO_SMTP_USER` (the SMTP login shown by Brevo) and `BREVO_SMTP_KEY` as Production secrets. The server uses Brevo SMTP over TLS on port 465. Deployments without SMTP credentials can use `BREVO_API_KEY` on a network allowed by Brevo. Configure Stripe only if enabling payments.
 
 ```bash
 pnpm --filter @lucky-gift/db run migrate

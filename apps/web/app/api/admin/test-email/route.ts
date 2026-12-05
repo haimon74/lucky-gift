@@ -1,12 +1,10 @@
 /**
  * POST /api/admin/test-email
- * Sends a test email to the configured from-address and returns the Brevo API response.
+ * Sends a test email to the configured from-address using the gift email transport.
  * Protected — requires a valid admin session token.
  */
 import { hasAdminSession, isSameOriginAdminRequest } from '@/lib/admin-session';
-import { getSettingValue } from '@/lib/settings-cache';
-
-const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+import { sendBrevoEmail } from '@/lib/email';
 
 export async function POST(request: Request) {
   if (!isSameOriginAdminRequest(request)) {
@@ -16,57 +14,15 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const apiKey = process.env['BREVO_API_KEY'];
-  if (!apiKey) {
-    return Response.json({
-      ok: false,
-      step: 'config',
-      error: 'BREVO_API_KEY is not set in environment variables',
-    });
-  }
-
-  const fromAddress = (await getSettingValue('email_from_address')) ?? 'noreply@luck-gift.haimazar.us';
-  const fromName = (await getSettingValue('email_from_name')) ?? 'Lucky Gift';
-
-  // Always send to the configured from-address — never relay to arbitrary addresses
-  const toAddress = fromAddress;
-
-  const payload = {
-    sender: { name: fromName, email: fromAddress },
-    to: [{ name: 'Admin', email: toAddress }],
+  const result = await sendBrevoEmail((from) => ({
+    to: { name: 'Admin', address: from.address },
     subject: '✅ Lucky Gift — Email Test',
-    htmlContent: `
+    html: `
       <div style="font-family:sans-serif;padding:24px;background:#0a0a0f;color:#f5f5f0;">
         <h2 style="color:#f0c040;">🍀 Lucky Gift email test</h2>
         <p>If you received this, Brevo is configured correctly.</p>
-        <p style="color:#6b6b80;font-size:12px;">Sent from: ${fromAddress}</p>
       </div>
     `,
-  };
-
-  try {
-    const res = await fetch(BREVO_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'api-key': apiKey,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const responseText = await res.text();
-    let responseJson: unknown;
-    try { responseJson = JSON.parse(responseText); } catch { responseJson = responseText; }
-
-    return Response.json({
-      ok: res.ok,
-      step: 'brevo_api',
-      httpStatus: res.status,
-      from: fromAddress,
-      to: toAddress,
-      brevoResponse: responseJson,
-    });
-  } catch (err) {
-    return Response.json({ ok: false, step: 'network', error: String(err) });
-  }
+  }));
+  return Response.json(result);
 }
