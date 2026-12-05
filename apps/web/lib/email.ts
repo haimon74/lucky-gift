@@ -100,8 +100,8 @@ export async function sendGiftEmail({
     return false;
   }
 
-  const fromAddress = getSettingValue('email_from_address') ?? 'noreply@luck-gift.haimazar.us';
-  const fromName = getSettingValue('email_from_name') ?? 'Lucky Gift';
+  const fromAddress = (await getSettingValue('email_from_address')) ?? 'noreply@luck-gift.haimazar.us';
+  const fromName = (await getSettingValue('email_from_name')) ?? 'Lucky Gift';
 
   const htmlContent = buildGiftEmailHtml({
     senderName,

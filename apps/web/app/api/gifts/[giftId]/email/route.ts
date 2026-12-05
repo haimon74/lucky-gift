@@ -1,7 +1,7 @@
 import { getGiftWithRecipients } from '@lucky-gift/db';
 import { sendGiftEmail } from '@/lib/email';
 
-const BASE_URL = process.env['NEXT_PUBLIC_BASE_URL'] ?? 'https://luck-gift.haimazar.us';
+import { getPublicOrigin } from '@/lib/public-origin';
 
 export async function POST(
   request: Request,
@@ -43,7 +43,7 @@ export async function POST(
 
   let emailsSent = 0;
   for (const recipient of recipients) {
-    const revealUrl = `${BASE_URL}/reveal/${giftId}?t=${recipient.revealToken}`;
+    const revealUrl = `${getPublicOrigin()}/reveal/${giftId}?t=${recipient.revealToken}`;
     const sent = await sendGiftEmail({
       recipientName: recipient.recipientName,
       recipientEmail: recipient.recipientEmail,

@@ -4,7 +4,7 @@ import { sendGiftEmail } from '@/lib/email';
 
 export const runtime = 'nodejs';
 
-const BASE_URL = process.env['NEXT_PUBLIC_BASE_URL'] ?? 'https://luck-gift.haimazar.us';
+import { getPublicOrigin } from '@/lib/public-origin';
 
 export async function POST(request: Request) {
   const webhookSecret = process.env['STRIPE_WEBHOOK_SECRET'];
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
               revealToken,
               seedHash,
             });
-            const revealUrl = `${BASE_URL}/reveal/${giftId}?t=${revealToken}`;
+            const revealUrl = `${getPublicOrigin()}/reveal/${giftId}?t=${revealToken}`;
             await sendGiftEmail({ recipientName: recipient.name, recipientEmail: recipient.email, senderName, senderEmail, message, revealUrl });
           }
         }

@@ -4,7 +4,7 @@ import { createGift, createGiftRecipient } from '@lucky-gift/db';
 import { isPaymentsEnabled } from '@/lib/settings-cache';
 import { sendGiftEmail } from '@/lib/email';
 
-const BASE_URL = process.env['NEXT_PUBLIC_BASE_URL'] ?? 'https://luck-gift.haimazar.us';
+import { getPublicOrigin } from '@/lib/public-origin';
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (isPaymentsEnabled()) {
+  if (await isPaymentsEnabled()) {
     return Response.json(
       { error: 'Payment required', code: 'PAYMENT_REQUIRED' },
       { status: 402 },
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       console.error('DB error creating recipient:', err);
     }
 
-    const revealUrl = `${BASE_URL}/reveal/${giftId}?t=${revealToken}`;
+    const revealUrl = `${getPublicOrigin()}/reveal/${giftId}?t=${revealToken}`;
     savedRecipients.push({ name: recipient.name, email: recipient.email, revealUrl });
 
     if (sendEmail) {

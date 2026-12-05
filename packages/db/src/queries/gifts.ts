@@ -1,5 +1,5 @@
 import { eq, and } from 'drizzle-orm';
-import { db } from '../client';
+import { getDb } from '../client';
 import { gifts, giftRecipients, lotteryGames, messageTemplates } from '../schema';
 
 export interface CreateGiftData {
@@ -22,16 +22,19 @@ export interface CreateRecipientData {
 }
 
 export async function createGift(data: CreateGiftData) {
+  const db = await getDb();
   const [gift] = await db.insert(gifts).values(data).returning();
   return gift!;
 }
 
 export async function createGiftRecipient(data: CreateRecipientData) {
+  const db = await getDb();
   const [recipient] = await db.insert(giftRecipients).values(data).returning();
   return recipient!;
 }
 
 export async function getGiftWithRecipient(giftId: string, revealToken: string) {
+  const db = await getDb();
   const recipient = await db.query.giftRecipients.findFirst({
     where: and(
       eq(giftRecipients.giftId, giftId),
@@ -61,6 +64,7 @@ export async function getGiftWithRecipient(giftId: string, revealToken: string) 
 }
 
 export async function getGiftWithRecipients(giftId: string) {
+  const db = await getDb();
   const gift = await db.query.gifts.findFirst({
     where: eq(gifts.id, giftId),
   });
@@ -74,6 +78,7 @@ export async function getGiftWithRecipients(giftId: string) {
 }
 
 export async function markRevealed(recipientId: number) {
+  const db = await getDb();
   await db
     .update(giftRecipients)
     .set({ isRevealed: 1, revealedAt: Date.now() })

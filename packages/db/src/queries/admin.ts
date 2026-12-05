@@ -1,15 +1,17 @@
 import { eq, lt } from 'drizzle-orm';
-import { db } from '../client';
+import { getDb } from '../client';
 import { adminSessions } from '../schema';
 
-export function createSession(id: string): void {
+export async function createSession(id: string): Promise<void> {
+  const db = await getDb();
   const now = Date.now();
   const expiresAt = now + 24 * 60 * 60 * 1000;
-  db.insert(adminSessions).values({ id, createdAt: now, expiresAt }).run();
+  await db.insert(adminSessions).values({ id, createdAt: now, expiresAt }).run();
 }
 
-export function getSession(id: string): { expiresAt: number } | null {
-  const session = db
+export async function getSession(id: string): Promise<{ expiresAt: number } | null> {
+  const db = await getDb();
+  const session = await db
     .select({ expiresAt: adminSessions.expiresAt })
     .from(adminSessions)
     .where(eq(adminSessions.id, id))
@@ -17,17 +19,19 @@ export function getSession(id: string): { expiresAt: number } | null {
 
   if (!session) return null;
   if (session.expiresAt < Date.now()) {
-    db.delete(adminSessions).where(eq(adminSessions.id, id)).run();
+    await db.delete(adminSessions).where(eq(adminSessions.id, id)).run();
     return null;
   }
 
   return { expiresAt: session.expiresAt };
 }
 
-export function deleteSession(id: string): void {
-  db.delete(adminSessions).where(eq(adminSessions.id, id)).run();
+export async function deleteSession(id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete(adminSessions).where(eq(adminSessions.id, id)).run();
 }
 
-export function deleteExpiredSessions(): void {
-  db.delete(adminSessions).where(lt(adminSessions.expiresAt, Date.now())).run();
+export async function deleteExpiredSessions(): Promise<void> {
+  const db = await getDb();
+  await db.delete(adminSessions).where(lt(adminSessions.expiresAt, Date.now())).run();
 }

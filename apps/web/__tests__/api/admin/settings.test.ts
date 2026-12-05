@@ -33,14 +33,14 @@ describe('GET /api/settings', () => {
 
   it('returns 401 without valid token', async () => {
     const { getSession } = await import('@lucky-gift/db');
-    vi.mocked(getSession).mockReturnValue(null);
+    vi.mocked(getSession).mockResolvedValue(null);
     const res = await GET(makeRequest('GET'));
     expect(res.status).toBe(401);
   });
 
   it('returns 200 with settings array on valid token', async () => {
     const { getSession } = await import('@lucky-gift/db');
-    vi.mocked(getSession).mockReturnValue({ expiresAt: Date.now() + 3600000 });
+    vi.mocked(getSession).mockResolvedValue({ expiresAt: Date.now() + 3600000 });
     const res = await GET(makeRequest('GET', { Authorization: 'Bearer valid-token' }));
     expect(res.status).toBe(200);
     const data = await res.json();
@@ -61,14 +61,14 @@ describe('PUT /api/settings', () => {
 
   it('returns 401 with invalid token', async () => {
     const { getSession } = await import('@lucky-gift/db');
-    vi.mocked(getSession).mockReturnValue(null);
+    vi.mocked(getSession).mockResolvedValue(null);
     const res = await PUT(makeRequest('PUT', {}, { settings: [{ key: 'max_recipients', value: '3' }] }));
     expect(res.status).toBe(401);
   });
 
   it('updates settings and returns 200 with count', async () => {
     const { getSession, updateSettings } = await import('@lucky-gift/db');
-    vi.mocked(getSession).mockReturnValue({ expiresAt: Date.now() + 3600000 });
+    vi.mocked(getSession).mockResolvedValue({ expiresAt: Date.now() + 3600000 });
     const res = await PUT(makeRequest(
       'PUT',
       { Authorization: 'Bearer valid-token' },

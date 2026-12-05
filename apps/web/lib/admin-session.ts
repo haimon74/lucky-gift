@@ -30,9 +30,9 @@ export function hashAdminSessionToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function hasAdminSession(request: Request): boolean {
+export async function hasAdminSession(request: Request): Promise<boolean> {
   const token = getAdminSessionToken(request);
-  return token !== null && Boolean(getSession(hashAdminSessionToken(token)));
+  return token !== null && Boolean(await getSession(hashAdminSessionToken(token)));
 }
 
 export function isSameOriginAdminRequest(request: Request): boolean {
